@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+
+# EchoNet-Dynamic: per-video values may not be redistributed (Stanford research use agreement)
+results/tables/echonet_per_video.csv
+results/paper/figures/fig3_examples.png
+
+# data, checkpoints and model outputs live outside the repository (see tools/paths.py)
+*.pt
+*.avi
+work/

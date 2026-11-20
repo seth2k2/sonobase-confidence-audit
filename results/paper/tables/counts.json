@@ -1,0 +1,10 @@
+{
+ "hc18_images": 201,
+ "hc18_patient_groups": 194,
+ "echonet_videos": 1177,
+ "echonet_official_split": {
+  "TRAIN": 839,
+  "VAL": 180,
+  "TEST": 158
+ }
+}
