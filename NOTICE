@@ -1,0 +1,16 @@
+This repository contains code adapted from SonoBase (https://github.com/AlfredQin/sonobase,
+commit b6b2ab0920a4c8c0a6ac2146a8f8deada09ac4f4), used under the MIT License:
+
+    MIT License
+    Copyright (c) 2026 The SonoBase Authors
+
+Adapted or SonoBase-dependent parts:
+- tools/uncertainty_signals.py: lv_simpsons_from_mask reproduces SonoBase's method-of-discs volume function.
+- tools/prepare_datasets.py: dataset conversion follows SonoBase's converters so files match its data layout.
+- tools/patch_export_iou.py: patches two SonoBase source files so the predicted IoU is exported.
+- tools/model_loader.py, tools/run_experiments.py: build models from SonoBase's configuration files and call its code.
+
+The box-prompt noise follows the sample_box_points function of SAM 2 (https://github.com/facebookresearch/sam2,
+Apache License 2.0), as shipped inside the SonoBase code.
+
+Model weights and datasets are not included and remain under their own licences.
