@@ -31,11 +31,10 @@ Three models are compared: SonoBase, MedSAM2 and SAM 2.1. CAMUS, BUS-BRA and FUG
 | `results/tables/` | Per-dataset summary tables |
 | `results/validation/echonet_external_plan.md` | Analysis plan locked before the EchoNet-Dynamic run |
 | `data/hc18/` | Per-image HC18 results of all three models, and HC18 pixel sizes and official HC |
-| `data/echonet/video_selection.csv` | Which EchoNet-Dynamic videos were used and why others were excluded (IDs only) |
 
 ### Not included, and why
 
-- **EchoNet-Dynamic videos and per-video results.** The EchoNet-Dynamic research use agreement does not allow redistribution, so only video IDs and aggregate results are shared. Paper Figure 3, which shows EchoNet-Dynamic frames, is also left out; `tools/make_paper_examples.py` regenerates it once you have the data.
+- **EchoNet-Dynamic videos and per-video results.** The EchoNet-Dynamic research use agreement does not allow redistribution, so only aggregate results are shared. With your own copy of the data, `python -m tools.run_echonet_external --manifest-only` rebuilds the list of videos used and the reason each other video was excluded.
 - **Images and masks** of any dataset. Download them from their original sources (below).
 - **Model weights.** Download them from their official releases (below).
 
@@ -100,6 +99,7 @@ python -m unittest discover -s tests -p "test_*.py"
 
 - **Code:** MIT (see `LICENSE`). Parts are adapted from SonoBase (MIT); see `NOTICE`.
 - **Results and derived data** in `results/` and `data/`: CC BY 4.0.
+- **HC18 material:** the ultrasound images in `results/paper/figures/` (Figs 2 and 3, outlines added) and the pixel sizes and official values in `data/hc18/` come from HC18 (van den Heuvel et al., 2018, <https://doi.org/10.5281/zenodo.1327317>), CC BY 4.0.
 - **Datasets and model weights** keep their own licences and terms of use. In particular, SonoBase's weights are CC BY-NC 4.0 and EchoNet-Dynamic is under the Stanford research use agreement.
 
 ## Citation

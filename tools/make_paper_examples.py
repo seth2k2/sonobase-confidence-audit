@@ -1,4 +1,4 @@
-"""Paper Figures 2 and 3: how the signals are computed, and typical cases (regenerated, checked against saved runs).
+"""Paper Figures 2 and 3: how the signals are computed, and HC18 example cases (regenerated, checked against saved runs).
 
 Run from the project root:  python -m tools.make_paper_examples
 """
@@ -16,13 +16,11 @@ import numpy as np
 import pandas as pd
 
 from tools.figure_helpers import CYAN, GREEN, YELLOW, Runner, contour, crop_box, draw_prompt, saus_case
-from tools.run_echonet_external import read_frames, trace_mask
 from tools.run_hc18_ramanujan import head_circumference_ramanujan_mm
 from tools.uncertainty_signals import compute_iou
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORK = paths.WORK
-ECHO = paths.ECHONET
 OUT = ROOT / "results" / "paper" / "figures"
 
 
@@ -84,37 +82,31 @@ def fig_signals(run, hc):
 
 
 def fig_examples(run, hc):
+    """HC18 exact-box cases chosen by rule: smallest, median and largest head-circumference error."""
     hb = hc[(hc.prompt_protocol == "box_exact") & (hc.corr_regime == "noisy_human_mask_input")].dropna(subset=["hc_abs_err_mm"])
-    hrow = hb.iloc[(hb.hc_abs_err_mm - hb.hc_abs_err_mm.median()).abs().argsort().iloc[0]]
-    f = pd.read_csv(WORK / "echonet_validation" / "sonobase_ECHONET_external_corr_ablation.csv")
-    f = f[(f.prompt_protocol == "box_exact") & (f.corr_regime == "noisy_human_mask_input")]
-    ed, es = f[f.phase == "ED"].set_index("video"), f[f.phase == "ES"].set_index("video")
-    efa = 100 * (ed.pred_vol_px - es.pred_vol_px) / ed.pred_vol_px
-    err = (efa - ed.ef_official).abs()
-    vid = err.index[(err - err.median()).abs().argsort().iloc[0]]
-    fig, axes = plt.subplots(1, 3, figsize=(7.7, 3.0))
-    sid = str(hrow.sample_id)
-    image, ref = saus_case("HC18", sid, 0)
-    pred, conf, _, prompt = run.initial(image, ref, "box_exact", ("HC18", sid, 0))
-    check(f"Fig 3 HC18 overlap {sid}", compute_iou(pred, ref), hrow.iou)
-    ax = axes[0]
-    ax.imshow(image[..., 0], cmap="gray"); contour(ax, ref, GREEN, "-", 1.0); contour(ax, pred, CYAN, "--", 1.0); draw_prompt(ax, prompt); ax.axis("off")
-    ax.set_title(f"(a) HC18, exact box\nHC official {hrow.gt_hc_mm:.1f} mm, AI {hrow.pred_hc_mm:.1f} mm", fontsize=8, fontweight="bold")
-    tr = pd.read_csv(ECHO / "VolumeTracings.csv")
-    tr = tr[tr.FileName == f"{vid}.avi"]
-    frames = read_frames(ECHO / "Videos" / f"{vid}.avi", [int(ed.loc[vid, "frame"]), int(es.loc[vid, "frame"])])
-    for ax, phase, r in [(axes[1], "end-diastole", ed.loc[vid]), (axes[2], "end-systole", es.loc[vid])]:
-        img = frames[int(r.frame)]
-        refm = trace_mask(tr[tr.Frame == int(r.frame)][["X1", "Y1", "X2", "Y2"]].to_numpy(float), img.shape[:2])
-        p, c, _, pr = run.initial(img, refm, "box_exact", ("ECHONET", r.sample_id, 0))
-        check(f"Fig 3 EchoNet overlap {r.sample_id}", compute_iou(p, refm), r.iou)
-        ax.imshow(img[..., 0], cmap="gray"); contour(ax, refm, GREEN, "-", 1.0); contour(ax, p, CYAN, "--", 1.0); draw_prompt(ax, pr); ax.axis("off")
-        ax.set_title(f"({'b' if phase == 'end-diastole' else 'c'}) EchoNet, {phase}\noverlap {r.iou:.2f}, confidence {c:.2f}", fontsize=8, fontweight="bold")
-    print(f"Fig 3 EchoNet video {vid}: official EF {ed.loc[vid, 'ef_official']:.1f}%, AI EF {efa.loc[vid]:.1f}%")
+    hb = hb.sort_values(["hc_abs_err_mm", "sample_id"]).reset_index(drop=True)
+    cases = [("Smallest error", hb.iloc[0]), ("Median error", hb.iloc[len(hb) // 2]), ("Largest error", hb.iloc[-1])]
+    fig, axes = plt.subplots(1, 3, figsize=(7.7, 2.7))
+    used = []
+    for ax, letter, (label, r) in zip(axes, "abc", cases):
+        sid = str(r.sample_id)
+        image, ref = saus_case("HC18", sid, 0)
+        pred, conf, _, prompt = run.initial(image, ref, "box_exact", ("HC18", sid, 0))
+        check(f"Fig 3 overlap {sid}", compute_iou(pred, ref), r.iou)
+        check(f"Fig 3 confidence {sid}", conf, r.model_predicted_iou)
+        check(f"Fig 3 AI HC {sid}", head_circumference_ramanujan_mm(pred, float(r.pixel_spacing_mm)), r.pred_hc_mm, tol=0.05)
+        ax.imshow(image[..., 0], cmap="gray")
+        contour(ax, ref, GREEN, "-", 1.0)
+        contour(ax, pred, CYAN, "--", 1.0)
+        draw_prompt(ax, prompt)
+        ax.axis("off")
+        ax.set_title(f"({letter}) {label}: {r.hc_abs_err_mm:.1f} mm\nofficial {r.gt_hc_mm:.1f}, AI {r.pred_hc_mm:.1f} mm\nconfidence {conf:.3f}",
+                     fontsize=8, fontweight="bold")
+        used.append((sid, round(float(r.hc_abs_err_mm), 2), round(conf, 4)))
     fig.tight_layout()
     fig.savefig(OUT / "fig3_examples.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
-    return sid, vid
+    return used
 
 
 def main() -> int:
